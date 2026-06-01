@@ -1,0 +1,221 @@
+====================================================
+  SHAJARA LOYIHASI - API ENDPOINTLAR TO'LIQ RO'YXATI
+====================================================
+
+Base URL: http://localhost:8000
+
+----------------------------------------------------
+AUTH - AUTENTIFIKATSIYA  /api/auth/
+----------------------------------------------------
+
+POST   /api/auth/register/
+  Body: { "phone": "+998901234567", "password": "...", "password2": "..." }
+  Auth: Yo'q (AllowAny)
+  Javob: { id, phone, email, date_joined }
+
+POST   /api/auth/login/
+  Body: { "phone": "+998901234567", "password": "..." }
+  Auth: Yo'q (AllowAny)
+  Javob: { "access": "...", "refresh": "...", "user": { id, phone, email } }
+
+POST   /api/auth/token/refresh/
+  Body: { "refresh": "..." }
+  Auth: Yo'q
+  Javob: { "access": "..." }
+
+GET    /api/auth/profile/
+  Auth: Bearer token
+  Javob: { id, phone, email, date_joined }
+
+PATCH  /api/auth/profile/
+  Body: { "email": "..." }
+  Auth: Bearer token
+
+----------------------------------------------------
+FAMILY - SHAJARA  /api/family/
+----------------------------------------------------
+
+GET    /api/family/persons/
+  Auth: Bearer token
+  Javob: [ { id, full_name, gender, birth_date, father, mother, ... } ]
+
+POST   /api/family/persons/
+  Auth: Bearer token
+  Body: {
+    "first_name": "Alisher",
+    "last_name": "Navoiy",
+    "middle_name": "Nizomiddin",
+    "gender": "M",                    (M=Erkak, F=Ayol)
+    "birth_date": "1441-02-09",
+    "father": 5,                      (Person id, ixtiyoriy)
+    "mother": 6,                      (Person id, ixtiyoriy)
+    "phone": "+998901234567",
+    "address": "Hirot shahri",
+    "bio": "...",
+    "is_alive": false
+  }
+  Eslatma: father=null bo'lsa ham bo'ladi (katta ajdod - ildiz)
+
+GET    /api/family/persons/{id}/
+PUT    /api/family/persons/{id}/
+PATCH  /api/family/persons/{id}/
+DELETE /api/family/persons/{id}/
+  Auth: Bearer token
+
+GET    /api/family/persons/{id}/tree/
+  Auth: Bearer token
+  Izoh: Angular daraxt vizualizatsiyasi uchun recursive JSON
+  Javob: {
+    "id": 1,
+    "full_name": "Sardor Qodirov",
+    "children": [
+      { "id": 3, "full_name": "Jasur Qodirov", "children": [...] }
+    ],
+    "spouse": { "id": 2, "full_name": "Mohira Qodirova" }
+  }
+
+GET    /api/family/persons/{id}/ancestors/
+  Javob: [ ... ]  (yuqoriga - ota, bobo, chol, ...)
+
+GET    /api/family/persons/{id}/descendants/
+  Javob: [ ... ]  (pastga - farzandlar, nevaralar, evara, ...)
+
+GET    /api/family/persons/{id}/children/
+  Javob: [ ... ]  (faqat bevosita farzandlar)
+
+GET    /api/family/persons/roots/
+  Javob: [ ... ]  (otasi yo'q shaxslar = katta ajdodlar, ildiz)
+
+GET    /api/family/persons/my_family/
+  Javob: [ ... ]  (login qilgan userni Person + ota-onasi + farzandlari)
+
+-- NIKOH --
+
+GET    /api/family/marriages/
+POST   /api/family/marriages/
+  Body: {
+    "husband": 1,
+    "wife": 2,
+    "marriage_date": "2020-05-15",
+    "status": "married"               (married | divorced | widowed)
+  }
+
+GET    /api/family/marriages/{id}/
+PUT    /api/family/marriages/{id}/
+PATCH  /api/family/marriages/{id}/
+DELETE /api/family/marriages/{id}/
+
+----------------------------------------------------
+EVENTS - TADBIRLAR  /api/events/
+----------------------------------------------------
+
+GET    /api/events/events/
+  Auth: Bearer token
+  Javob: [ { id, title, event_type, date, location, ... } ]
+
+POST   /api/events/events/
+  Auth: Bearer token
+  Body: {
+    "title": "Alisher va Malika to'yi",
+    "event_type": "wedding",
+    "date": "2026-05-20T14:00:00",
+    "location": "Samarqand, Registon ko'chasi 12",
+    "location_url": "https://maps.google.com/...",
+    "description": "...",
+    "related_person": 5,              (Person id, ixtiyoriy)
+    "is_public": false
+  }
+  event_type qiymatlari:
+    wedding       = To'y
+    funeral       = Aza
+    birthday      = Tug'ilgan kun
+    gathering     = Yig'in
+    circumcision  = Sunnat to'yi
+    engagement    = Unashtiruv
+    other         = Boshqa
+
+GET    /api/events/events/{id}/
+PUT    /api/events/events/{id}/
+PATCH  /api/events/events/{id}/
+DELETE /api/events/events/{id}/
+
+GET    /api/events/events/upcoming/
+  Javob: Keyingi 10 ta tadbir (sanasi hali kelmagan), sana bo'yicha tartiblangan
+
+POST   /api/events/events/{id}/invite/
+  Auth: Bearer token
+  Body: {
+    "invitee_user": 3,                (User id - ro'yxatdan o'tgan, bildirishnoma yuboriladi)
+    YOKI
+    "invitee_person": 7,              (Person id - ro'yxatdan o'tmagan ham bo'lishi mumkin)
+    "note": "Albatta keling!"
+  }
+
+-- TAKLIFNOMALAR --
+
+GET    /api/events/invitations/
+  Javob: Login qilgan userga kelgan barcha taklifnomalar
+
+GET    /api/events/invitations/{id}/
+PATCH  /api/events/invitations/{id}/
+
+POST   /api/events/invitations/{id}/respond/
+  Auth: Bearer token
+  Body: { "status": "accepted" }
+  status qiymatlari: accepted | declined | maybe
+
+----------------------------------------------------
+NOTIFICATIONS - BILDIRISHNOMALAR  /api/notifications/
+----------------------------------------------------
+
+GET    /api/notifications/
+  Auth: Bearer token
+  Javob: [ { id, notif_type, title, message, is_read, created_at } ]
+  notif_type: invitation | event_reminder | family_request | new_member | system
+
+GET    /api/notifications/{id}/
+
+GET    /api/notifications/unread_count/
+  Javob: { "count": 5 }
+
+POST   /api/notifications/{id}/mark_read/
+  Javob: { "status": "o'qildi" }
+
+POST   /api/notifications/mark_all_read/
+  Javob: { "status": "hammasi o'qildi" }
+
+----------------------------------------------------
+ADMIN PANEL
+----------------------------------------------------
+
+GET    /admin/
+  Kirish: superuser hisobi
+  Yaratish: python manage.py createsuperuser
+
+====================================================
+AUTENTIFIKATSIYA USULI (Angular uchun)
+====================================================
+
+1. Login:
+   POST /api/auth/login/
+   Response: { access: "eyJ...", refresh: "eyJ..." }
+
+2. Keyingi har bir so'rovda HTTP header:
+   Authorization: Bearer eyJ...
+
+3. Access token eskirganda (60 daqiqa):
+   POST /api/auth/token/refresh/
+   Body: { refresh: "eyJ..." }
+   Yangi access token olinadi (refresh token: 7 kun)
+
+====================================================
+SERVERNI ISHGA TUSHIRISH
+====================================================
+
+cd d:/Projects/Django/shajara
+python manage.py runserver
+
+Admin yaratish:
+python manage.py createsuperuser
+  Phone: +998901234567
+  Password: ...
